@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ExpenseTracker - Setup</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar navbar-dark custom-navbar"><div class="container"><a class="navbar-brand fw-bold" href="index.html"><i class="bi bi-wallet2"></i> ExpenseTracker</a></div></nav>
+<main class="setup-wrapper">
+<div class="setup-card">
+<div class="setup-icon"><i class="bi bi-wallet2"></i></div>
+<h1>Let's set up your finances</h1>
+<p class="text-muted">Start from ₹0. Enter your total income, then add your expenses one by one.</p>
+
+<div class="step-indicator"><span id="step1" class="step active">1</span><div class="line"></div><span id="step2" class="step">2</span><div class="line"></div><span id="step3" class="step">3</span></div>
+
+<section id="incomeStep">
+<h4>What is your total income?</h4>
+<p class="text-muted">Enter the income available to you.</p>
+<div class="input-group input-group-lg mb-4"><span class="input-group-text">₹</span><input id="incomeAmount" type="number" min="0" step="0.01" class="form-control" placeholder="0"></div>
+<button type="button" class="btn btn-primary btn-lg w-100" onclick="goToExpense()">Continue <i class="bi bi-arrow-right"></i></button>
+</section>
+
+<section id="expenseStep" class="d-none">
+<h4>Add your expenses</h4>
+<p class="text-muted">Add each expense individually. If expenses become greater than income, the balance will be shown in negative.</p>
+<div class="alert alert-light border d-flex justify-content-between"><span>Total Income</span><strong id="incomePreview">₹0</strong></div>
+<div class="row g-2 mb-3">
+<div class="col-md-7"><input id="expenseName" class="form-control" placeholder="Expense name (e.g. Rent, Food)"></div>
+<div class="col-md-5"><div class="input-group"><span class="input-group-text">₹</span><input id="expenseAmount" type="number" min="0" step="0.01" class="form-control" placeholder="Amount"></div></div>
+</div>
+<button type="button" class="btn btn-outline-primary w-100 mb-3" onclick="addExpense()">+ Add Expense</button>
+<div id="expenseError" class="text-danger small mb-2"></div>
+<div id="expenseList" class="expense-list mb-3"></div>
+<div class="setup-stat mb-3 d-flex justify-content-between align-items-center"><span>Total Expenses</span><strong id="expenseTotal">₹0</strong></div>
+<div class="setup-stat mb-4 d-flex justify-content-between align-items-center"><span>Current Balance</span><strong id="runningBalance">₹0</strong></div>
+<div class="d-flex gap-2"><button type="button" class="btn btn-outline-secondary btn-lg w-50" onclick="goToIncome()">Back</button><button type="button" class="btn btn-primary btn-lg w-50" onclick="showBalance()">Continue</button></div>
+</section>
+
+<section id="balanceStep" class="d-none">
+<div class="balance-icon"><i class="bi bi-check-circle"></i></div>
+<h4>Your starting balance</h4>
+<div class="balance-number" id="balanceResult">₹0</div>
+<div class="row g-3 my-3 text-start">
+<div class="col-6"><div class="setup-stat"><small>Total Income</small><strong id="finalIncome">₹0</strong></div></div>
+<div class="col-6"><div class="setup-stat"><small>Total Expense</small><strong id="finalExpense">₹0</strong></div></div>
+</div>
+<p id="negativeMessage" class="text-danger d-none">Your expenses are greater than your income, so your balance is negative.</p>
+<p class="text-muted">These values will appear on your dashboard. You can continue adding transactions later.</p>
+<button type="button" class="btn btn-primary btn-lg w-100" onclick="saveSetup()">Go to Dashboard</button>
+</section>
+</div></main>
+
+<script>
+let income=0;
+let expenses=[];
+
+const money=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const totalExpense=()=>expenses.reduce((sum,e)=>sum+e.amount,0);
+function setStep(n){[1,2,3].forEach(i=>document.getElementById('step'+i).classList.toggle('active',i<=n));}
+function goToExpense(){
+ income=Number(document.getElementById('incomeAmount').value||0);
+ if(income<0){alert('Income cannot be negative.');return;}
+ document.getElementById('incomePreview').textContent=money(income);
+ document.getElementById('incomeStep').classList.add('d-none');
+ document.getElementById('expenseStep').classList.remove('d-none');
+ setStep(2); updateExpenseUI();
+}
+function goToIncome(){
+ document.getElementById('expenseStep').classList.add('d-none');
+ document.getElementById('incomeStep').classList.remove('d-none');
+ setStep(1);
+}
+function addExpense(){
+ const name=document.getElementById('expenseName').value.trim() || 'Expense';
+ const amount=Number(document.getElementById('expenseAmount').value||0);
+ const error=document.getElementById('expenseError');
+ error.textContent='';
+ if(amount<=0){error.textContent='Please enter an expense greater than ₹0.';return;}
+ expenses.push({name,amount});
+ document.getElementById('expenseName').value='';
+ document.getElementById('expenseAmount').value='';
+ updateExpenseUI();
+}
+function removeExpense(i){expenses.splice(i,1);updateExpenseUI();}
+function updateExpenseUI(){
+ const total=totalExpense(), balance=income-total;
+ document.getElementById('expenseTotal').textContent=money(total);
+ const b=document.getElementById('runningBalance');
+ b.textContent=money(balance);
+ b.classList.toggle('text-danger',balance<0);
+ b.classList.toggle('text-success',balance>=0);
+ document.getElementById('expenseList').innerHTML=expenses.length
+ ? expenses.map((e,i)=>`<div class="expense-row"><div><strong>${escapeHtml(e.name)}</strong><small>${money(e.amount)}</small></div><button class="btn btn-sm btn-outline-danger" onclick="removeExpense(${i})"><i class="bi bi-trash"></i></button></div>`).join('')
+ : '<div class="text-center text-muted py-3">No expenses added yet.</div>';
+}
+function showBalance(){
+ const total=totalExpense(), balance=income-total;
+ document.getElementById('finalIncome').textContent=money(income);
+ document.getElementById('finalExpense').textContent=money(total);
+ document.getElementById('balanceResult').textContent=money(balance);
+ document.getElementById('balanceResult').classList.toggle('text-danger',balance<0);
+ document.getElementById('negativeMessage').classList.toggle('d-none',balance>=0);
+ document.getElementById('expenseStep').classList.add('d-none');
+ document.getElementById('balanceStep').classList.remove('d-none');
+ setStep(3);
+}
+async function saveSetup(){
+ try{
+  const today=new Date().toISOString().slice(0,10);
+  if(income>0){
+   const r=await fetch('/api/transactions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Starting Income',category:'Income',amount:income,type:'Income',date:today,description:'Initial income entered during setup'})});
+   if(!r.ok) throw new Error('Could not save income');
+  }
+  for(const e of expenses){
+   const r=await fetch('/api/transactions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:e.name,category:'Other',amount:e.amount,type:'Expense',date:today,description:'Initial expense entered during setup'})});
+   if(!r.ok) throw new Error('Could not save expense');
+  }
+  localStorage.setItem('expenseTrackerSetup','true');
+  window.location.href='dashboard.html';
+ }catch(e){alert(e.message+'. Make sure Flask is running.');}
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}
+</script>
+</body></html>

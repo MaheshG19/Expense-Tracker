@@ -1,0 +1,4 @@
+function toggleSidebar(){const s=document.getElementById('sidebar');if(s)s.classList.toggle('show')}
+function deleteTransaction(btn){if(confirm('Are you sure you want to delete this transaction?'))btn.closest('tr').remove()}
+function saveTransaction(e){e.preventDefault();alert('Transaction saved successfully!');window.location.href='transactions.html'}
+function filterTransactions(){const q=(document.getElementById('search')?.value||'').toLowerCase();const c=document.getElementById('categoryFilter')?.value||'All Categories';const t=document.getElementById('typeFilter')?.value||'All';document.querySelectorAll('#transactionTable tbody tr').forEach(r=>{const text=r.innerText.toLowerCase();const category=r.cells[1]?.innerText||'';const type=r.cells[3]?.innerText||'';r.style.display=(text.includes(q)&&(c==='All Categories'||category===c)&&(t==='All'||type===t))?'':'none'})}
